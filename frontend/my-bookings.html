@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bookings</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; background-color: #f9f9f9; }
+.section { max-width: 900px; margin:auto; background:#fff; padding:20px; border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.1); }
+h2,h3 { color:#333; }
+.form-group { margin-bottom:15px; text-align:center; }
+input { padding:10px; width:280px; border:1px solid #ccc; border-radius:6px; font-size:16px; }
+button { padding:10px 15px; border:none; border-radius:6px; background:#007bff; color:white; cursor:pointer; margin-left:10px; }
+button:hover { background:#0056b3; }
+.booking-item { padding:10px; border-bottom:1px solid #ccc; margin-bottom:5px; }
+.total { font-weight:bold; font-size:18px; margin-top:15px; text-align:center; }
+.paid { color:green; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<div class="section">
+  <h2>📋 My Bookings</h2>
+
+  <div class="form-group">
+    <input type="email" id="my-email" placeholder="Enter your email">
+    <button onclick="getBookings()">View Bookings</button>
+  </div>
+
+  <div id="bookings-list"></div>
+</div>
+
+<script>
+// ---- Helper to display messages ----
+function addMessage(msg) {
+  const div = document.createElement('div');
+  div.classList.add('booking-item');
+  div.innerHTML = msg;
+  document.getElementById('bookings-list').appendChild(div);
+}
+
+// ---- Show bookings by email ----
+function showBookingsByEmail(email){
+  document.getElementById('bookings-list').innerHTML = ""; // clear previous
+
+  const bookings = JSON.parse(localStorage.getItem("bookroom") || "[]");
+  const reservations = JSON.parse(localStorage.getItem("restaurant") || "[]");
+  let totalAmount = 0;
+
+  // Filter room bookings for this email
+  const userRooms = bookings.filter(b => b.email === email && b.total);
+  
+  // Filter restaurant reservations for this email
+  const userRestaurants = reservations.filter(r => r.email === email && r.foodTotal);
+
+  if(userRooms.length === 0 && userRestaurants.length === 0){
+    addMessage("📘 No bookings found for this email.");
+    return;
+  }
+
+  // Display room bookings
+  userRooms.forEach(b => {
+    const extras = (Array.isArray(b.extras) && b.extras.length) ? b.extras.join(", ") : "None";
+    const status = b.paymentStatus === "Paid" ? "✅ Paid" : "💰 Pending Payment";
+    addMessage(`🏨 Room: <strong>${b.roomType}</strong>, Adults: ${b.adults}, Children: ${b.children}, Extras: ${extras}, Total: Rs ${b.total}, Payment: ${status}`);
+    totalAmount += parseFloat(b.total);
+  });
+
+  // Display restaurant reservations
+  userRestaurants.forEach(r => {
+    const foodItems = (Array.isArray(r.food) && r.food.length) ? r.food.map(f => f.name).join(", ") : "None";
+    const status = r.paymentStatus === "Paid" ? "✅ Paid" : "💰 Pending Payment";
+    addMessage(`🍽️ Table for <strong>${r.people}</strong> on ${r.date} at ${r.time}, Food: ${foodItems}, Total: Rs ${r.foodTotal}, Payment: ${status}`);
+    totalAmount += parseFloat(r.foodTotal);
+  });
+
+  // Show combined total
+  addMessage(`<div class="total">💰 Combined Total (Rooms + Restaurant): Rs ${totalAmount}</div>`);
+
+  // Payment option if total > 0
+  if(totalAmount > 0){
+    const paymentDiv = document.createElement('div');
+    paymentDiv.classList.add('booking-item');
+    paymentDiv.style.textAlign = "center";
+    paymentDiv.innerHTML = `
+      <strong>💳 Choose payment method for Rs ${totalAmount}:</strong><br><br>
+      <button onclick="completePayment('Cash', ${totalAmount})">Cash</button>
+      <button onclick="completePayment('UPI', ${totalAmount})">UPI</button>
+      <button onclick="completePayment('Credit Card', ${totalAmount})">Credit Card</button>
+      <button onclick="completePayment('Debit Card', ${totalAmount})">Debit Card</button>
+    `;
+    document.getElementById('bookings-list').appendChild(paymentDiv);
+  }
+}
+
+// ---- Complete payment ----
+function completePayment(method, amount){
+  addMessage(`✅ Payment of Rs ${amount} successful via ${method}! Thank you.`);
+  // Optional: update localStorage paymentStatus if needed
+}
+
+// ---- Trigger booking view ----
+function getBookings(){
+  const email = document.getElementById('my-email').value.trim();
+  if(!email){ alert("Please enter your email"); return; }
+  showBookingsByEmail(email);
+}
+</script>
+
+</body>
+</html>

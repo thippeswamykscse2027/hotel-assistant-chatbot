@@ -1,0 +1,203 @@
+/* ----------- GENERAL STYLES ----------- */
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background-color: #f4f4f4;
+  color: #333;
+}
+
+/* ----------- LOGIN PAGE ----------- */
+.login-body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background: linear-gradient(135deg, #4b6cb7, #182848);
+}
+
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-card {
+  background: #fff;
+  padding: 40px 50px;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  width: 320px;
+}
+
+.login-logo {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 10px;
+}
+
+.login-card h2 {
+  margin: 10px 0;
+  color: #182848;
+}
+
+.login-card p {
+  margin-bottom: 20px;
+  color: #666;
+}
+
+.login-card input {
+  width: 100%;
+  padding: 10px 12px;
+  margin: 10px 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  transition: border 0.3s ease;
+}
+
+.login-card input:focus {
+  border-color: #4b6cb7;
+}
+
+.login-card button {
+  width: 100%;
+  padding: 10px;
+  background: #4b6cb7;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.login-card button:hover {
+  background: #182848;
+}
+
+.signup-text {
+  margin-top: 15px;
+  font-size: 14px;
+  color: #555;
+}
+
+.signup-text a {
+  color: #4b6cb7;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.signup-text a:hover {
+  text-decoration: underline;
+}
+
+/* ----------- DASHBOARD PAGE ----------- */
+.dashboard {
+  display: flex;
+  height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 240px;
+  background: #182848;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 0;
+}
+
+.sidebar .logo {
+  text-align: center;
+}
+
+.sidebar .logo img {
+  width: 70px;
+  height: 70px;
+}
+
+.sidebar .logo h2 {
+  font-size: 18px;
+  margin-top: 10px;
+}
+
+.sidebar nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+
+.sidebar nav ul li {
+  padding: 12px 25px;
+  margin: 8px 0;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.3s;
+}
+
+.sidebar nav ul li:hover {
+  background: #4b6cb7;
+}
+
+.logout-btn {
+  background: #ff5f5f;
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 80%;
+  margin: 0 auto 10px auto;
+  display: block;
+  transition: background 0.3s;
+}
+
+.logout-btn:hover {
+  background: #e04646;
+}
+
+/* Main content area */
+.content {
+  flex: 1;
+  background: #f4f4f4;
+  padding: 0;
+  overflow: hidden;
+}
+
+iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+}
+
+/* ----------- RESPONSIVE DESIGN ----------- */
+@media (max-width: 768px) {
+  .dashboard {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    justify-content: space-around;
+  }
+
+  .sidebar nav ul {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .sidebar nav ul li {
+    padding: 10px;
+    margin: 0 5px;
+  }
+
+  .content {
+    height: calc(100vh - 100px);
+  }
+}

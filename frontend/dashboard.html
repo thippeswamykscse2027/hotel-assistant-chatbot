@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hotel Assistant Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <div class="dashboard">
+    <aside class="sidebar">
+      <div class="logo">
+        <img src="assets/logo1.jpeg" alt="Hotel Assistant Logo">
+        <h2>Hotel Assistant</h2>
+      </div>
+
+      <nav>
+        <ul>
+          <li onclick="loadSection('book-room.html')">🏨 Book Room</li>
+          <li onclick="loadSection('restaurant.html')">🍽️ Restaurant</li>
+          <li onclick="loadSection('my-bookings.html')">💳 My Bookings</li>
+          <li onclick="loadSection('chat.html')">💬 Chat Assistant</li>
+          <li onclick="loadSection('feedback.html')">📝 Feedback</li>
+          <li onclick="loadSection('info.html')">📞 Info Center</li>
+        </ul>
+      </nav>
+
+      <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+    </aside>
+
+    <main class="content">
+      <iframe id="sectionFrame" src="book-room.html"></iframe>
+    </main>
+  </div>
+
+  <script>
+    // Redirect to login if not logged in
+    if (localStorage.getItem("hotel_logged_in") !== "true") {
+      window.location.href = "index.html";
+    }
+
+    // Load sections dynamically
+    function loadSection(page) {
+      document.getElementById("sectionFrame").src = page;
+    }
+
+    // Logout
+    function logout() {
+      localStorage.removeItem("hotel_logged_in");
+      window.location.href = "index.html";
+    }
+
+    // Check backend connection
+    window.onload = async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:5000/check_backend");
+        if (!response.ok) throw new Error();
+      } catch {
+        document.body.innerHTML = "<h2 style='text-align:center;color:red;margin-top:20%;'>⚠️ Backend Not Connected<br>Start the backend to continue.</h2>";
+      }
+    };
+  </script>
+</body>
+</html>

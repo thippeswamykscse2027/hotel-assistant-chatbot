@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Room</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f2f2f2;
+  padding: 20px;
+}
+.section {
+  max-width: 800px;
+  margin: auto;
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+h2 {
+  text-align: center;
+  margin-bottom: 25px;
+}
+.form-group {
+  margin-bottom: 15px;
+  display: flex;
+  flex-direction: column;
+}
+label {
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+input, select, textarea, button {
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+textarea { resize: vertical; min-height: 60px; }
+button {
+  padding: 15px;
+  font-size: 18px;
+  background-color: #007BFF;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 10px;
+}
+button:hover { background-color: #0056b3; }
+#room-msg {
+  text-align: left;
+  margin-top: 20px;
+  font-size: 16px;
+  font-weight: bold;
+  white-space: pre-line;
+}
+.success { color: green; }
+.error { color: red; }
+#total-price {
+  font-weight: bold;
+  margin-top: 10px;
+  text-align: right;
+  font-size: 18px;
+}
+.extra-services label {
+  margin-right: 10px;
+}
+</style>
+</head>
+<body>
+
+<div id="book-room" class="section">
+  <h2>Book Your Room</h2>
+
+  <form id="roomForm">
+    <!-- Guest Information -->
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="rname" placeholder="First and Last Name" required />
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="remail" placeholder="Email Address" required />
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="tel" id="rphone" placeholder="Phone Number" required />
+    </div>
+    <div class="form-group">
+      <label>ID / Passport Number</label>
+      <input type="text" id="rid" placeholder="ID or Passport Number" required />
+    </div>
+
+    <!-- Stay Details -->
+    <div class="form-group">
+      <label>Check-in Date</label>
+      <input type="date" id="rcheckin" required />
+    </div>
+    <div class="form-group">
+      <label>Check-out Date</label>
+      <input type="date" id="rcheckout" required />
+    </div>
+    <div class="form-group">
+      <label>Number of Guests</label>
+      <input type="number" id="rguests" min="1" value="1" required />
+    </div>
+
+    <div class="form-group">
+      <label>Room Type (Price per night)</label>
+      <select id="rtype" required>
+        <option value="">Select Room Type</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Bed Type</label>
+      <select id="rbed" required>
+        <option value="">Select Bed Type</option>
+        <option value="King">King</option>
+        <option value="Queen">Queen</option>
+        <option value="Twin">Twin</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Smoking Preference</label>
+      <select id="rsmoke" required>
+        <option value="">Select Preference</option>
+        <option value="Non-Smoking">Non-Smoking</option>
+        <option value="Smoking">Smoking</option>
+      </select>
+    </div>
+
+    <!-- Optional -->
+    <div class="form-group">
+      <label>Special Requests</label>
+      <textarea id="rspecial" placeholder="High floor, quiet room, etc."></textarea>
+    </div>
+
+    <div class="form-group extra-services">
+      <label>Extra Services (Rs per person):</label><br>
+      <input type="checkbox" class="extra" value="Gym"> Gym( Rs 20)<br>
+      <input type="checkbox" class="extra" value="Airport Pickup"> Airport Pickup (Rs 20)<br>
+      <input type="checkbox" class="extra" value="Parking"> Parking (Rs 5)<br>
+      <input type="checkbox" class="extra" value="Spa"> Spa (Rs 15)<br>
+    </div>
+
+    <div class="form-group">
+      <label>Loyalty Program / Member ID (Optional)</label>
+      <input type="text" id="rloyalty" placeholder="Membership ID" />
+    </div>
+
+    <div class="form-group"><label>Payment Method</label>
+      <select id="rpayment" required>
+        <option value="">Select Payment Method</option>
+        <option value="Credit Card">Credit Card</option>
+        <option value="Debit Card">Debit Card</option>
+        <option value="Cash">Cash</option>
+        <option value="UPI">UPI</option>
+      </select>
+    </div>
+
+    <div id="card-details" class="dynamic-section" style="display:none;">
+      <div class="form-group"><label>Card Number</label><input type="text" id="cardNumber" placeholder="XXXX-XXXX-XXXX-XXXX" /></div>
+      <div class="form-group"><label>Card Name</label><input type="text" id="cardName" placeholder="Name on Card" /></div>
+      <div class="form-group"><label>CVV</label><input type="text" id="cvv" placeholder="CVV" /></div>
+      <div class="form-group"><label>Expiry</label><input type="month" id="expiry" /></div>
+    </div>
+
+    <div class="form-group">
+      <label>Estimated Arrival Time (Optional)</label>
+      <input type="time" id="rarrival" />
+    </div>
+
+    <div id="total-price">Total Price: Rs 0</div>
+    <button type="submit">Book Room</button>
+  </form>
+
+  <p id="room-msg"></p>
+</div>
+
+<script>
+const paymentSelect = document.getElementById("rpayment");
+const cardDetails = document.getElementById("card-details");
+const roomSelect = document.getElementById("rtype");
+const guestsInput = document.getElementById("rguests");
+const totalPriceDiv = document.getElementById("total-price");
+const extraCheckboxes = document.querySelectorAll(".extra");
+const checkinInput = document.getElementById("rcheckin");
+const checkoutInput = document.getElementById("rcheckout");
+
+// Room prices per night per guest
+const roomPrices = { Single: 50, Double: 90, Suite: 150, Deluxe: 200, Family: 250 };
+// Extra service prices per guest
+const extraPrices = { Gym: 20, "Airport Pickup": 20, Parking: 5, Spa: 15 };
+
+// Populate room select with price
+for(const [type, price] of Object.entries(roomPrices)) {
+  const option = document.createElement("option");
+  option.value = type;
+  option.textContent = `${type} (Rs ${price}/night)`;
+  roomSelect.appendChild(option);
+}
+
+// Show card details for credit/debit
+paymentSelect.addEventListener("change", () => {
+  const val = paymentSelect.value;
+  cardDetails.style.display = (val === "Credit Card" || val === "Debit Card") ? "block" : "none";
+});
+
+// Calculate number of nights
+function getNights() {
+  const checkin = new Date(checkinInput.value);
+  const checkout = new Date(checkoutInput.value);
+  const diffTime = checkout - checkin;
+  const nights = Math.max(Math.ceil(diffTime / (1000 * 60 * 60 * 24)), 0);
+  return nights;
+}
+
+// Calculate total price including nights and extra services
+function calculateTotal() {
+  const roomType = roomSelect.value;
+  const guests = parseInt(guestsInput.value) || 1;
+  const nights = getNights() || 1;
+  let total = 0;
+  let breakdown = [];
+
+  if(roomType && roomPrices[roomType]) {
+    const roomCost = roomPrices[roomType] * guests * nights;
+    total += roomCost;
+    breakdown.push(`${roomType} Room: Rs${roomPrices[roomType]} x ${guests} guests x ${nights} nights = Rs${roomCost}`);
+  }
+
+  extraCheckboxes.forEach(cb => {
+    if(cb.checked && extraPrices[cb.value]) {
+      const cost = extraPrices[cb.value] * guests;
+      total += cost;
+      breakdown.push(`${cb.value}: Rs${extraPrices[cb.value]} x ${guests} guests = Rs${cost}`);
+    }
+  });
+
+  totalPriceDiv.textContent = "Total Price: Rs " + total;
+  return { total, breakdown };
+}
+
+// Update price on any change
+roomSelect.addEventListener("change", calculateTotal);
+guestsInput.addEventListener("input", calculateTotal);
+extraCheckboxes.forEach(cb => cb.addEventListener("change", calculateTotal));
+checkinInput.addEventListener("change", calculateTotal);
+checkoutInput.addEventListener("change", calculateTotal);
+
+// Form submit
+document.getElementById("roomForm").addEventListener("submit", function(event){
+  event.preventDefault();
+  const requiredFields = ["rname","remail","rphone","rid","rcheckin","rcheckout","rguests","rtype","rbed","rsmoke","rpayment"];
+  let allFilled = true;
+  for(const id of requiredFields){
+    if(!document.getElementById(id).value.trim()){ allFilled = false; break; }
+  }
+
+  const msg = document.getElementById("room-msg");
+  msg.className = "";
+  msg.textContent = "";
+
+  if(!allFilled){
+    msg.textContent = "⚠️ Please fill out all required fields before booking.";
+    msg.classList.add("error");
+    return;
+  }
+
+  const { total, breakdown } = calculateTotal();
+
+  // Gather all details
+  const name = document.getElementById("rname").value;
+  const email = document.getElementById("remail").value;
+  const phone = document.getElementById("rphone").value;
+  const idNum = document.getElementById("rid").value;
+  const checkin = document.getElementById("rcheckin").value;
+  const checkout = document.getElementById("rcheckout").value;
+  const guests = document.getElementById("rguests").value;
+  const roomType = document.getElementById("rtype").value;
+  const bedType = document.getElementById("rbed").value;
+  const smoke = document.getElementById("rsmoke").value;
+  const special = document.getElementById("rspecial").value || "None";
+  const loyalty = document.getElementById("rloyalty").value || "N/A";
+  const arrival = document.getElementById("rarrival").value || "N/A";
+  const paymentMethod = document.getElementById("rpayment").value;
+  const cardNumber = document.getElementById("cardNumber").value || "N/A";
+  const cardName = document.getElementById("cardName").value || "N/A";
+  const cvv = document.getElementById("cvv").value || "N/A";
+  const expiry = document.getElementById("expiry").value || "N/A";
+
+  // Extra services
+  let extras = [];
+  extraCheckboxes.forEach(cb => { if(cb.checked) extras.push(cb.value); });
+  if(extras.length === 0) extras.push("None");
+
+  // Build final message
+  let summary = `✅ Room booked successfully!\n\n`;
+  summary += `Guest Information:\nName: ${name}\nEmail: ${email}\nPhone: ${phone}\nID: ${idNum}\n\n`;
+  summary += `Stay Details:\nCheck-in: ${checkin}\nCheck-out: ${checkout}\nGuests: ${guests}\nEstimated Arrival: ${arrival}\n\n`;
+  summary += `Room Details:\nType: ${roomType}\nBed: ${bedType}\nSmoking: ${smoke}\nSpecial Requests: ${special}\nLoyalty ID: ${loyalty}\nExtra Services: ${extras.join(", ")}\n\n`;
+  summary += `Price Breakdown:\n${breakdown.join("\n")}\nTotal Price: Rs ${total}\n\n`;
+  summary += `Payment:\nMethod: ${paymentMethod}\nCard Number: ${cardNumber}\nCard Name: ${cardName}\nCVV: ${cvv}\nExpiry: ${expiry}`;
+
+  msg.textContent = summary;
+  msg.classList.add("success");
+
+  // Reset form and total
+  document.getElementById("roomForm").reset();
+  cardDetails.style.display = "none";
+  totalPriceDiv.textContent = "Total Price: Rs 0";
+});
+</script>
+
+</body>
+</html>

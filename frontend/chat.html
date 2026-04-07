@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotel AI Chat Assistant</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; }
+#chat-container { flex: 1; display: flex; flex-direction: column; max-width: 900px; margin: auto; background: white; border-radius: 12px; box-shadow: 0 0 10px rgba(0,0,0,0.1); overflow: hidden; }
+#chat-header { background: #007bff; color: white; padding: 15px; font-size: 20px; font-weight: bold; }
+#chat-box { flex: 1; padding: 15px; overflow-y: auto; background: #fafafa; }
+.message { margin: 10px 0; padding: 10px 14px; border-radius: 15px; max-width: 75%; word-wrap: break-word; }
+.user { background: #007bff; color: white; margin-left: auto; border-bottom-right-radius: 0; }
+.bot { background: #e4e6eb; color: #000; margin-right: auto; border-bottom-left-radius: 0; }
+#chat-input-area { display: flex; border-top: 1px solid #ccc; padding: 10px; background: white; }
+#chat-input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 20px; outline: none; }
+#chat-send { background: #007bff; color: white; border: none; border-radius: 20px; padding: 10px 20px; margin-left: 10px; cursor: pointer; }
+#chat-send:hover { background: #0056b3; }
+.food-item, .service-item, .room-item, .hotel-card { background: #e4e6eb; margin: 5px 0; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
+.food-item.selected, .service-item.selected, .room-item.selected, .hotel-card.selected { background: #007bff; color: white; }
+button.confirm-btn { margin-top:10px; padding:8px 12px; border-radius:12px; cursor:pointer; background:#007bff; color:white; border:none; }
+button.confirm-btn:hover { background:#0056b3; }
+input[type="date"], input[type="number"] { padding: 8px; margin: 5px 0; border-radius:6px; border:1px solid #ccc; }
+.hotel-card { display:flex; align-items:center; gap:10px; transition:0.2s; }
+.hotel-card img { width:80px; height:60px; object-fit:cover; border-radius:8px; }
+</style>
+</head>
+<body>
+
+<div id="chat-container">
+  <div id="chat-header">💬 Hotel Assistant</div>
+  <div id="chat-box"></div>
+
+  <div id="chat-input-area">
+    <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendMessage()">
+    <button id="chat-send" onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+const chatBox = document.getElementById("chat-box");
+const chatInput = document.getElementById("chat-input");
+
+let chatState = null;
+let bookingData = {};
+let restaurantData = {};
+let feedbackData = {};
+let selectedFood = [];
+let selectedServices = [];
+let selectedHotel = null;
+
+const roomPrices = { single:100, double:150, suite:200, deluxe:250, family:300 };
+const extraPrices = { Gym:20, "Airport Pickup":20, Parking:5, Spa:15 };
+const allFoods=[{name:"Pancakes", price:50},{name:"Omelette", price:60},{name:"French Toast", price:50},{name:"Fruit Salad", price:40},{name:"Bagel with Cream Cheese", price:130},{name:"Breakfast Burrito", price:60},{name:"Grilled Chicken Sandwich", price:80},{name:"Caesar Salad", price:70},{name:"Cheeseburger", price:90},{name:"Veggie Wrap", price:70},{name:"Tomato Soup", price:50},{name:"Fish & Chips", price:100},{name:"Grilled Salmon", price:150},{name:"Steak", price:180},{name:"Pasta Primavera", price:120},{name:"Chicken Curry", price:140},{name:"Vegetable Stir Fry", price:110},{name:"Margherita Pizza", price:130}];
+
+// Hotels
+const hotels5 = [
+  {name:"Taj Palace", img:"https://images.unsplash.com/photo-1566073771259-6a8506099945"},
+  {name:"Leela Palace", img:"https://th.bing.com/th/id/OIP.cvS92cUvgHQi6KABv5cQCwHaD4?w=320&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3 "},
+  {name:"ITC Grand Chola", img:"https://images.unsplash.com/photo-1568495248636-6432b97bd949"},
+  {name:"JW Marriott", img:"https://images.unsplash.com/photo-1542314831-068cd1dbfeeb"},
+  {name:"Oberoi Hotel", img:"https://images.unsplash.com/photo-1571896349842-33c89424de2d"}
+];
+const hotels7 = [
+  {name:"Burj Al Arab", img:"https://tse2.mm.bing.net/th/id/OIP.p-yav1ta6WPKQdG_fBtTpAHaE8?rs=1&pid=ImgDetMain&o=7&rm=3 "},
+  {name:"Emirates Palace", img:"https://th.bing.com/th/id/OIP.mjC-_0H1bpjpd8M-pm5EDAHaE6?w=267&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3 "},
+  {name:"Signiel Seoul", img:"https://images.unsplash.com/photo-1496417263034-38ec4f0b665a"},
+  {name:"The Mark Hotel", img:"https://tse4.mm.bing.net/th/id/OIP.dASSa68nVBfwrX85LX_qwQHaEK?rs=1&pid=ImgDetMain&o=7&rm=3 "},
+  {name:"Four Seasons George V", img:"https://tse1.mm.bing.net/th/id/OIP.BsPqtBBbwWulDhMb-x701gHaDU?rs=1&pid=ImgDetMain&o=7&rm=3"}
+];
+
+// ----- HELPERS -----
+function addMessage(sender, text){
+  const msg=document.createElement("div");
+  msg.classList.add("message", sender==="You"?"user":"bot");
+  msg.innerHTML=text;
+  chatBox.appendChild(msg);
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+// ----- SHOW HOTELS -----
+function showHotels(){
+  addMessage("Bot","🏨 Please select a hotel:");
+  hotels5.forEach(h=>{
+    const div=document.createElement("div");
+    div.classList.add("hotel-card");
+    div.innerHTML=`<img src="${h.img}"><div>${h.name}</div>`;
+    div.onclick=()=> hotelSelected(h.name);
+    chatBox.appendChild(div);
+  });
+  hotels7.forEach(h=>{
+    const div=document.createElement("div");
+    div.classList.add("hotel-card");
+    div.innerHTML=`<img src="${h.img}"><div>${h.name}</div>`;
+    div.onclick=()=> hotelSelected(h.name);
+    chatBox.appendChild(div);
+  });
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+// ----- ON HOTEL CLICK -----
+function hotelSelected(name){
+  selectedHotel=name;
+  addMessage("Bot", `🏨 <strong>${name}</strong> selected! What would you like to do next?`);
+  const menuDiv=document.createElement("div");
+  menuDiv.classList.add("message","bot");
+  menuDiv.innerHTML=`
+    <button onclick="processMessage('book room')">Book a room 🏨</button><br><br>
+    <button onclick="processMessage('restaurant')">Reserve a table 🍽️</button><br><br>
+    <button onclick="processMessage('my bookings')">Check my bookings 📘</button><br><br>
+    <button onclick="processMessage('feedback')">Give feedback 📝</button><br><br>
+    <button onclick="processMessage('info')">Get hotel info ℹ️</button>
+  `;
+  chatBox.appendChild(menuDiv);
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+// ----- INITIAL GREETING -----
+addMessage("Bot", "👋 Hello! I’m your Hotel Assistant.");
+addMessage("Bot", "Type <strong>hi</strong> to see available hotels.");
+
+// ----- SEND MESSAGE -----
+function sendMessage(){
+  const msg=chatInput.value.trim();
+  if(!msg) return;
+  addMessage("You", msg);
+  chatInput.value="";
+  if(chatState==="pay_card_details"){ processCardDetails(msg); return; }
+  processMessage(msg.toLowerCase());
+}
+
+// ----- PROCESS MESSAGE -----
+function processMessage(msg){
+  msg=msg.trim().toLowerCase();
+
+  // HOTEL SELECTION TRIGGER
+  if(msg==="hi" || msg==="hello") { showHotels(); return; }
+
+  // ROOM FLOW
+  if(chatState==="book_room_name"){ bookingData.name=msg; chatState="book_room_email"; addMessage("Bot","📧 Enter your email:"); return; }
+  if(chatState==="book_room_email"){ bookingData.email=msg; addRoomSelection(); return; }
+  if(chatState==="book_room_checkin"){ bookingData.checkin=msg; chatState="book_room_checkout"; addMessage("Bot","📅 Select check-out date:"); return; }
+  if(chatState==="book_room_checkout"){ bookingData.checkout=msg; chatState="book_room_adults"; addMessage("Bot","👨 Number of adults:"); return; }
+  if(chatState==="book_room_adults"){ bookingData.adults=parseInt(msg)||1; chatState="book_room_children"; addMessage("Bot","👶 Number of children:"); return; }
+  if(chatState==="book_room_children"){ bookingData.children=parseInt(msg)||0; addExtraServices(); return; }
+
+  // RESTAURANT FLOW
+  if(chatState==="rest_name"){ restaurantData.name=msg; chatState="rest_email"; addMessage("Bot","📧 Enter your email:"); return; }
+  if(chatState==="rest_email"){ restaurantData.email=msg; chatState="rest_people"; addMessage("Bot","👥 Number of people:"); return; }
+  if(chatState==="rest_people"){ restaurantData.people=parseInt(msg)||1; chatState="rest_date"; addMessage("Bot","📅 Date of reservation:"); return; }
+  if(chatState==="rest_date"){ restaurantData.date=msg; chatState="rest_time"; addMessage("Bot","⏰ Time of reservation:"); return; }
+  if(chatState==="rest_time"){ addFoodMenu(); return; }
+
+  // FEEDBACK FLOW
+  if(chatState==="feedback_name"){ feedbackData.name=msg; chatState="feedback_msg"; addMessage("Bot","📝 Please type your feedback:"); return; }
+  if(chatState==="feedback_msg"){ 
+    feedbackData.message=msg; 
+    let fb=JSON.parse(localStorage.getItem("feedbacks")||"[]");
+    fb.push(feedbackData);
+    localStorage.setItem("feedbacks", JSON.stringify(fb));
+    addMessage("Bot","✅ Thank you for your feedback!");
+    chatState=null; feedbackData={};
+    addMessage("Bot","Anything else? (Book room / Restaurant / My bookings / Feedback / Info)");
+    return;
+  }
+
+  // MAIN COMMANDS
+  if(msg.includes("book room")){ chatState="book_room_name"; addMessage("Bot","🏨 Sure! What is your full name?"); return; }
+  if(msg.includes("restaurant")||msg.includes("table")){ chatState="rest_name"; addMessage("Bot","🍽️ Great! What is your name?"); return; }
+  if(msg.includes("booking")){ askEmailForBookings(); return; }
+  if(msg.includes("feedback")){ chatState="feedback_name"; addMessage("Bot","📝 What is your name?"); return; }
+  if(msg.includes("info")){ addMessage("Bot","ℹ️ Our hotel offers luxury rooms, fine dining, spa, gym, and 24/7 service."); addMessage("Bot","Anything else?"); return; }
+  if(msg.includes("thank")){ addMessage("Bot","😊 You're welcome!"); return; }
+
+  addMessage("Bot","🤖 I can help with: Book Room, Restaurant, My bookings, Feedback, or Info.");
+}
+
+// ----- ROOM SELECTION -----
+function addRoomSelection(){
+  chatState="book_room_roomtype";
+  const msgDiv=document.createElement("div");
+  msgDiv.classList.add("message","bot");
+  msgDiv.innerHTML="<strong>🏨 Select a room type:</strong><br>";
+  for(const [t,p] of Object.entries(roomPrices)){
+    const btn=document.createElement("div");
+    btn.textContent=`${t.charAt(0).toUpperCase()+t.slice(1)} - Rs ${p}`;
+    btn.classList.add("room-item");
+    btn.onclick=()=>{ document.querySelectorAll(".room-item").forEach(x=>x.classList.remove("selected")); btn.classList.add("selected"); bookingData.roomType=t; addMessage("Bot","📅 Select check-in date:"); chatState="book_room_checkin"; };
+    msgDiv.appendChild(btn);
+  }
+  chatBox.appendChild(msgDiv);
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+// ----- EXTRA SERVICES -----
+function addExtraServices(){
+  chatState="book_room_extras"; selectedServices=[];
+  const msgDiv=document.createElement("div");
+  msgDiv.classList.add("message","bot");
+  msgDiv.innerHTML="<strong>💎 Select extra services (click to select):</strong><br>";
+  for(const [s,p] of Object.entries(extraPrices)){
+    const btn=document.createElement("div");
+    btn.textContent=`${s} - Rs ${p}`;
+    btn.classList.add("service-item");
+    btn.onclick = ()=>{ btn.classList.toggle("selected"); if(selectedServices.includes(s)) selectedServices=selectedServices.filter(x=>x!==s); else selectedServices.push(s); };
+    msgDiv.appendChild(btn);
+  }
+  const nextBtn=document.createElement("button");
+  nextBtn.textContent="✅ Confirm Booking";
+  nextBtn.classList.add("confirm-btn");
+  nextBtn.onclick = () => finalizeBooking();
+  msgDiv.appendChild(nextBtn);
+  chatBox.appendChild(msgDiv);
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+// ----- FINALIZE BOOKING -----
+function finalizeBooking(){
+  if(!bookingData.name || !bookingData.roomType){ addMessage("Bot","⚠️ Booking incomplete."); return; }
+  bookingData.total = (roomPrices[bookingData.roomType]*(bookingData.adults+bookingData.children))+(selectedServices.reduce((a,s)=>a+extraPrices[s],0));
+  bookingData.paymentStatus="Pending"; bookingData.extras = selectedServices;
+  let bookings=JSON.parse(localStorage.getItem("bookings")||"[]"); bookings.push(bookingData); localStorage.setItem("bookings", JSON.stringify(bookings));
+  addMessage("Bot", `🏨 Booking Confirmed for ${bookingData.name}!\nRoom: ${bookingData.roomType}\nAdults: ${bookingData.adults}, Children: ${bookingData.children}\nExtras: ${bookingData.extras.join(", ") || "None"}\nTotal: Rs ${bookingData.total}\nPayment Status: Pending`);
+  bookingData={}; selectedServices=[]; chatState=null;
+  addMessage("Bot","Anything else? (Book room / Restaurant / My bookings / Feedback / Info)");
+}
+
+// ----- FOOD MENU -----
+function addFoodMenu(){
+  chatState="rest_food"; selectedFood=[];
+  const msgDiv=document.createElement("div");
+  msgDiv.classList.add("message","bot");
+  msgDiv.innerHTML="<strong>🍔 Select food items:</strong><br>";
+  allFoods.forEach(f=>{
+    const btn=document.createElement("div"); btn.textContent=`${f.name} - Rs ${f.price}`; btn.classList.add("food-item"); btn.onclick=()=>btn.classList.toggle("selected"); msgDiv.appendChild(btn);
+  });
+  const confirmBtn=document.createElement("button"); confirmBtn.textContent="✅ Confirm Selection"; confirmBtn.classList.add("confirm-btn");
+  confirmBtn.onclick = ()=>{
+    selectedFood=[]; document.querySelectorAll(".food-item.selected").forEach(el=>{ const [name, price]=el.textContent.split(" - Rs "); selectedFood.push({name, price: parseInt(price)}); });
+    if(!restaurantData.name || !restaurantData.people){ addMessage("Bot","⚠️ Reservation incomplete."); return; }
+    restaurantData.food=selectedFood; restaurantData.foodTotal=selectedFood.reduce((a,b)=>a+b.price,0); restaurantData.paymentStatus="Pending";
+    let reservations=JSON.parse(localStorage.getItem("reservations")||"[]"); reservations.push(restaurantData); localStorage.setItem("reservations", JSON.stringify(reservations));
+    addMessage("Bot", `🍽️ Table reserved for ${restaurantData.people} on ${restaurantData.date} at ${restaurantData.time} - Food: ${selectedFood.map(f=>f.name).join(", ")} - Rs ${restaurantData.foodTotal}`);
+    restaurantData={}; selectedFood=[]; chatState=null; addMessage("Bot","Anything else? (Book room / Restaurant / My bookings / Feedback / Info)");
+  };
+  msgDiv.appendChild(confirmBtn); chatBox.appendChild(msgDiv); chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+// ----- BOOKINGS -----
+function askEmailForBookings(){ chatState="booking_email_check"; addMessage("Bot","📧 Enter your email to see your bookings:"); }
+function showBookingsByEmail(email){
+  let bookings=JSON.parse(localStorage.getItem("bookings")||"[]"), reservations=JSON.parse(localStorage.getItem("reservations")||"[]"), totalAmount=0;
+  const uniqueRoomBookings=[]; const seenRooms=new Set(); bookings.forEach(b=>{ if(b.email===email && b.name && b.roomType){ const key=`${b.email}_${b.roomType}_${b.checkin}`; if(!seenRooms.has(key)){ seenRooms.add(key); uniqueRoomBookings.push(b); } } });
+  const uniqueRestaurant=[]; const seenRests=new Set(); reservations.forEach(r=>{ if(r.email===email && r.name && r.people){ const key=`${r.email}_${r.date}_${r.time}`; if(!seenRests.has(key)){ seenRests.add(key); uniqueRestaurant.push(r); } } });
+  if(uniqueRoomBookings.length===0 && uniqueRestaurant.length===0){ addMessage("Bot","📘 No bookings found for this email."); return; }
+  uniqueRoomBookings.forEach(b=>{ addMessage("Bot",`🏨 Room: ${b.roomType}, Adults: ${b.adults}, Children: ${b.children}, Extras: ${b.extras.join(",")||"None"}, Total: Rs ${b.total}, Payment: ${b.paymentStatus==="Paid"?"✅ Paid":"💰 Pending Payment"}`); totalAmount+=b.total; });
+  uniqueRestaurant.forEach(r=>{ addMessage("Bot",`🍽️ Table: ${r.people} people on ${r.date} at ${r.time}, Food: ${r.food.map(f=>f.name).join(",")||"None"}, Total: Rs ${r.foodTotal}, Payment: ${r.paymentStatus==="Paid"?"✅ Paid":"💰 Pending Payment"}`); totalAmount+=r.foodTotal; });
+  addMessage("Bot", `💰 Combined Total Amount (Rooms + Restaurant): Rs ${totalAmount}`);
+  const paymentDiv=document.createElement("div"); paymentDiv.classList.add("message","bot");
+  paymentDiv.innerHTML=`<strong>💳 Choose payment method for Rs ${totalAmount}:</strong><br>
+    <button onclick="completePayment('Cash')">Cash</button>
+    <button onclick="completePayment('UPI')">UPI</button>
+    <button onclick="completePayment('Credit Card')">Credit Card</button>
+    <button onclick="completePayment('Debit Card')">Debit Card</button>`;
+  chatBox.appendChild(paymentDiv); chatBox.scrollTop=chatBox.scrollHeight; chatState=null;
+}
+function completePayment(method){ addMessage("Bot",`✅ Payment successful via ${method}! Thank you for your stay.`); }
+
+// ----- OVERRIDE FOR EMAIL CHECK -----
+const origProcessMessage=processMessage;
+processMessage=function(msg){
+  if(chatState==="booking_email_check"){ showBookingsByEmail(msg.trim()); return; }
+  if(chatState==="pay_card_details"){ processCardDetails(msg.trim()); return; }
+  origProcessMessage(msg);
+};
+</script>
+</body>
+</html>
